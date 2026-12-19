@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite UPI Deduction Loop</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f4f9; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; width: 90%; max-width: 400px; }
+        h1 { color: #333; font-size: 1.5em; }
+        .btn { padding: 15px 30px; font-size: 18px; background: #007bff; color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+        .btn:hover { background: #0056b3; }
+        .status { margin-top: 20px; font-weight: bold; color: #28a745; min-height: 24px; }
+        .count { font-size: 2em; color: #dc3545; font-weight: bold; margin: 10px 0; }
+        .stop { background: #dc3545; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>⚡ Infinite UPI Deduction</h1>
+    <p>Click below to start the loop. It will trigger a ₹100 payment every time you return to this tab.</p>
+    
+    <div class="count" id="counter">0</div>
+    <div class="status" id="status">Ready to start</div>
+
+    <button class="btn" id="startBtn" onclick="startLoop()">Start Loop</button>
+    <button class="btn stop" id="stopBtn" onclick="stopLoop()" style="display:none;">Stop Loop</button>
+</div>
+
+<script>
+    const upiId = "9793327406@payx";
+    const amount = 100;
+    let paymentCount = 0;
+    let isLooping = false;
+    let focusHandler = null;
+
+    function constructUpiLink() {
+        // tn (Transaction Note) helps you identify the sequence
+        const note = `TXN-${paymentCount + 1}-Auto`;
+        return `upi://pay?pa=${upiId}&pn=Merchant&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
+    }
+
+    function startLoop() {
+        isLooping = true;
+        paymentCount = 0;
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('stopBtn').style.display = 'inline-block';
+        document.getElementById('status').innerText = "Triggering first payment...";
+        
+        triggerNext();
+
+        // Listen for when the user returns to the tab
+        focusHandler = function() {
+            if (isLooping) {
+                document.getElementById('status').innerText = "Payment received. Triggering next...";
+                // Small delay to ensure the previous intent is fully closed
+                setTimeout(() => {
+                    if (isLooping) {
+                        paymentCount++;
+                        document.getElementById('counter').innerText = paymentCount;
+                        triggerNext();
+                    }
+                }, 500); // 500ms delay between transactions
+            }
+        };
+        window.addEventListener('focus', focusHandler);
+    }
+
+    function stopLoop() {
+        isLooping = false;
+        window.removeEventListener('focus', focusHandler);
+        document.getElementById('startBtn').style.display = 'inline-block';
+        document.getElementById('stopBtn').style.display = 'none';
+        document.getElementById('status').innerText = "Loop Stopped.";
+    }
+
+    function triggerNext() {
+        const link = constructUpiLink();
+        window.location.href = link;
+    }
+</script>
+
+</body>
+</html>
